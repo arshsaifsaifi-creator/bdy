@@ -1,0 +1,529 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Open the Envelope — A Surprise</title>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<style>
+  :root{
+    --bg1:#fff0f6;
+    --bg2:#ffeef7;
+    --accent1:#ff5fa8;
+    --accent2:#ff9fc8;
+    --text:#3a1632;
+  }
+  /* Reset */
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{
+    font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+    background:
+      radial-gradient(600px 300px at 10% 20%, rgba(255,214,234,0.55), transparent 20%),
+      radial-gradient(700px 350px at 90% 80%, rgba(255,238,247,0.6), transparent 25%),
+      linear-gradient(180deg,var(--bg1) 0%, var(--bg2) 60%, #fff 100%);
+    color:var(--text);
+    -webkit-font-smoothing:antialiased;
+    display:flex;align-items:center;justify-content:center;min-height:100vh;padding:24px;
+  }
+
+  /* App wrapper */
+  .app{
+    width:min(980px,96%);max-width:1100px;border-radius:18px;padding:18px;position:relative;
+    background: linear-gradient(180deg, rgba(255,255,255,0.85), rgba(255,255,255,0.6));
+    box-shadow: 0 18px 50px rgba(170,50,100,0.08);
+    overflow:hidden;transition:filter 300ms ease, transform 300ms ease;
+  }
+  .app.blurred{filter:blur(6px) saturate(0.95) brightness(0.95);pointer-events:none}
+
+  /* Intro overlay (full pink aesthetic) */
+  .intro-overlay{
+    position:fixed;inset:0;display:flex;align-items:center;justify-content:center;z-index:9998;
+    background:linear-gradient(180deg,#ffcee0,#ff9fc8);backdrop-filter:blur(6px);
+    transition:opacity 420ms ease, visibility 420ms;opacity:0;visibility:hidden
+  }
+  .intro-overlay.show{opacity:1;visibility:visible}
+  .intro-card{
+    max-width:720px;width:calc(100% - 48px);padding:28px;border-radius:16px;text-align:center;
+    background:linear-gradient(180deg,rgba(255,255,255,0.14),rgba(255,255,255,0.06));
+    box-shadow:0 20px 60px rgba(200,50,110,0.12);
+    border:1px solid rgba(255,255,255,0.12);
+    transform:translateY(8px);opacity:0;transition:all 520ms cubic-bezier(.2,.9,.25,1)
+  }
+  .intro-card.show{transform:none;opacity:1}
+  .intro-msg{font-size:1.6rem;font-weight:800;color:#4c1030;margin-bottom:12px}
+  .intro-sub{opacity:0.95;margin-bottom:18px}
+  .intro-btn{background:linear-gradient(90deg,var(--accent1),var(--accent2));color:white;border:none;padding:12px 18px;border-radius:12px;font-weight:800;cursor:pointer;box-shadow:0 12px 34px rgba(255,77,148,0.15)}
+  .intro-small{font-size:0.9rem;opacity:0.9;margin-top:12px}
+
+  /* Floating pixel hearts background */
+  .pixel-heart-bg{position:absolute;inset:0;pointer-events:none;z-index:0;overflow:hidden}
+  .pixel-heart{position:absolute;width:18px;height:18px;image-rendering:pixelated;opacity:0.14;transform:translate3d(0,0,0);filter:drop-shadow(0 4px 12px rgba(255,90,150,0.08));}
+
+  /* Top area */
+  .header{position:relative;z-index:6;padding:12px 18px;display:flex;align-items:center;justify-content:space-between}
+  .title{font-size:1.25rem;font-weight:700;letter-spacing:0.2px}
+  .subtitle{font-size:0.85rem;opacity:0.85}
+
+  /* screens */
+  .screens{position:relative;z-index:6;min-height:420px;background:transparent;padding:28px;border-radius:12px;display:flex;align-items:center;justify-content:center}
+  .screen{position:absolute;inset:28px;transition:all 420ms cubic-bezier(.2,.9,.25,1);opacity:0;transform:scale(.98);pointer-events:none;border-radius:12px;display:flex;align-items:center;justify-content:center}
+  .screen.active{opacity:1;transform:scale(1);pointer-events:auto}
+  .screen-inner{width:100%;max-width:880px;text-align:center;padding:18px;border-radius:12px}
+
+  /* Pixel envelope container */
+  .envelope-stage{display:flex;flex-direction:column;align-items:center;gap:20px}
+  .envelope{width:320px;height:220px;cursor:pointer;user-select:none;filter:drop-shadow(0 18px 40px rgba(200,60,110,0.12));transform-origin:center center;transition:transform 420ms ease}
+  .envelope:active{transform:translateY(4px) scale(.995)}
+  .hint{font-size:0.95rem;color:#6b2a4a;opacity:0.95}
+
+  /* opened letter */
+  .letter{width:280px;max-width:90%;background:linear-gradient(180deg,#fff7fb,#fff0f6);border-radius:10px;padding:18px;box-shadow:0 18px 50px rgba(170,50,100,0.06);border:1px solid rgba(255,192,214,0.35)}
+
+  /* nav controls */
+  .controls{margin-top:18px;display:flex;gap:12px;justify-content:center}
+  .btn{background:linear-gradient(180deg,var(--accent1),#ff3b8f);color:white;border:none;padding:10px 14px;border-radius:12px;font-weight:700;cursor:pointer;box-shadow:0 10px 26px rgba(255,77,148,0.14)}
+  .btn.ghost{background:transparent;color:var(--accent1);border:1px solid rgba(255,90,150,0.08);box-shadow:none}
+
+  /* tease */
+  .tease{display:grid;grid-template-columns:1fr 360px;gap:26px;align-items:center}
+  .tease-left{text-align:left;padding:8px}
+  .tease h2{font-size:1.6rem;margin-bottom:6px}
+  .tease p{opacity:0.92;line-height:1.5}
+
+  /* hearts stage */
+  .hearts-stage{position:relative;height:380px;border-radius:12px;background:linear-gradient(180deg,#fff7fb,#fff3fb);display:flex;align-items:center;justify-content:center;padding:18px;border:1px solid rgba(255,200,220,0.45)}
+  .floating-hearts{position:absolute;inset:0;pointer-events:none;z-index:2}
+  .pixel-heart-large{width:28px;height:28px;position:absolute;image-rendering:pixelated;opacity:0.95;will-change:transform,opacity;cursor:pointer;pointer-events:auto}
+
+  /* final surprise */
+  .final-stage{display:flex;flex-direction:column;align-items:center;gap:16px;padding:18px}
+  .final-title{font-size:2.1rem;font-weight:800;letter-spacing:0.5px;background:linear-gradient(90deg,#ff6aa7,#ff4d94);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .final-note{font-size:1.02rem;max-width:720px;opacity:0.95;line-height:1.45}
+
+  /* overlay letter (when clicking heart) */
+  .heart-letter-overlay{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;z-index:10000;pointer-events:auto}
+  .heart-letter-card{max-width:640px;width:calc(100% - 48px);padding:26px;border-radius:16px;text-align:center;background:linear-gradient(180deg,#fff,#fff7fb);box-shadow:0 30px 80px rgba(200,60,110,0.14);border:1px solid rgba(255,200,220,0.6)}
+  .heart-letter-close{margin-top:14px;padding:10px 14px;border-radius:12px;border:none;font-weight:800;cursor:pointer;background:transparent;color:var(--accent1)}
+
+  /* confetti pieces */
+  .confetti-piece{position:fixed;z-index:9999;font-size:16px;pointer-events:none}
+
+  @media (max-width:900px){.tease{grid-template-columns:1fr;gap:12px}.envelope{width:260px;height:170px}.hearts-stage{height:300px}}
+  .btn:focus{outline:3px solid rgba(255,120,160,0.12);outline-offset:3px;border-radius:10px}
+  .envelope:focus{outline:3px solid rgba(255,120,160,0.12);outline-offset:6px;border-radius:8px}
+</style>
+</head>
+<body>
+  <!-- Intro overlay sequence -->
+  <div class="intro-overlay" id="introOverlay" aria-hidden="false">
+    <div class="intro-card" id="introCard">
+      <div class="intro-msg" id="introMsg">Hey, my love feriha🙂</div>
+      <div class="intro-sub" id="introSub">Click continue to see what I prepared ♥</div>
+      <button class="intro-btn" id="introContinue">Continue</button>
+      <div class="intro-small">You can press Enter to continue</div>
+    </div>
+  </div>
+
+  <!-- Heart letter overlay (hidden until a heart is clicked) -->
+  <div class="heart-letter-overlay" id="heartLetterOverlay" style="display:none;" aria-hidden="true">
+    <div class="heart-letter-card" id="heartLetterCard">
+      <div id="heartLetterContent" style="font-size:1.05rem;line-height:1.5;color:#43102b"></div>
+      <button class="heart-letter-close" id="closeLetter">Close</button>
+    </div>
+  </div>
+
+  <div class="app" role="application" aria-label="Birthday surprise interactive" id="appRoot">
+    <div class="pixel-heart-bg" aria-hidden="true" id="pixelBg"></div>
+
+    <div class="header">
+      <div>
+        <div class="title">This is what i'm preparing for my sweetheart</div>
+        <div class="subtitle">Click / press Enter on the envelope to begin ✨</div>
+      </div>
+      <div style="text-align:right">
+        <small style="opacity:.8">This is for you my love feriha 💖 — Surprise</small>
+      </div>
+    </div>
+
+    <div class="screens" id="screens">
+      <!-- Screen 1: Envelope -->
+      <section class="screen active" id="screen-1" aria-labelledby="s1h">
+        <div class="screen-inner envelope-stage">
+          <button class="envelope" id="envelopeBtn" aria-haspopup="true" aria-controls="screen-2" aria-label="Open the envelope" title="Open the envelope">
+            <svg viewBox="0 0 320 220" width="320" height="220" role="img" aria-hidden="true">
+              <rect x="0" y="0" width="320" height="220" rx="16" fill="#fff0f6"></rect>
+              <g transform="translate(20,38)">
+                <rect width="280" height="120" rx="6" fill="#ffdff2" stroke="#ffb7db" stroke-width="2"/>
+                <path d="M0 0 L140 70 L280 0" fill="#ffc8e8" stroke="#ff9ccf" stroke-width="2"/>
+                <g fill="#ff9ec3" opacity="0.95">
+                  <rect x="16" y="12" width="8" height="8"/>
+                  <rect x="28" y="12" width="8" height="8"/>
+                  <rect x="40" y="12" width="8" height="8"/>
+                  <rect x="60" y="12" width="8" height="8"/>
+                  <rect x="76" y="12" width="8" height="8"/>
+                  <rect x="96" y="12" width="8" height="8"/>
+                  <rect x="116" y="12" width="8" height="8"/>
+                  <rect x="136" y="12" width="8" height="8"/>
+                </g>
+                <g transform="translate(120,18)">
+                  <rect x="0" y="0" width="8" height="8" fill="#ff4d94"/>
+                  <rect x="8" y="0" width="8" height="8" fill="#ff6aa7"/>
+                  <rect x="0" y="8" width="8" height="8" fill="#ff6aa7"/>
+                  <rect x="8" y="8" width="8" height="8" fill="#ff4d94"/>
+                </g>
+                <rect x="210" y="10" width="8" height="4" rx="1" fill="#fff7fa" opacity="0.9"/>
+              </g>
+              <g id="envSpark" transform="translate(220,18)">
+                <rect x="0" y="0" width="6" height="6" fill="#ff5fa8" opacity="0.95"/>
+                <rect x="8" y="6" width="6" height="6" fill="#ff9fc8" opacity="0.9"/>
+                <rect x="16" y="2" width="6" height="6" fill="#ff7aa9" opacity="0.9"/>
+              </g>
+            </svg>
+          </button>
+
+          <div style="max-width:540px">
+            <div class="hint" id="s1h">oh look a envelope feriha👀 checkout! open it</div>
+            <div style="margin-top:12px;color:#6b2a4a;opacity:.95">Click the envelope or press <strong>Enter</strong>. Then keep clicking <strong>Next</strong> to move forward and reveal the surprise hehehe.</div>
+
+            <div class="controls" style="margin-top:18px">
+              <button class="btn" id="openBtn">Open</button>
+              <button class="btn ghost" id="skipBtn">Skip to Surprise</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Screen 2: Tease -->
+      <section class="screen" id="screen-2" aria-labelledby="s2h">
+        <div class="screen-inner tease">
+          <div class="tease-left">
+            <h2 id="s2h">oh! looks like the envelope is blank🤨?</h2>
+            <p>look more through it, maybe you'll find something.. Are you ready my sweetheart ✨</p>
+
+            <div class="controls" style="margin-top:18px">
+              <button class="btn" data-next="screen-3">Continue</button>
+              <button class="btn ghost" data-next="screen-1">Back</button>
+            </div>
+          </div>
+
+          <div style="display:flex;align-items:center;justify-content:center">
+            <div class="letter" aria-hidden="true">
+              <div style="font-weight:800;font-size:1rem;margin-bottom:8px">Arsh—</div>
+              <div style="opacity:.92;line-height:1.35">Hehe my cute loveee look how curious you aree T-T.</div>
+              <div style="margin-top:12px;text-align:right"><small style="opacity:.7">— with love</small></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Screen 3: Floating pixel hearts stage -->
+      <section class="screen" id="screen-3" aria-labelledby="s3h">
+        <div class="screen-inner">
+          <div class="hearts-stage" role="region" aria-label="Floating hearts">
+            <div style="z-index:3;position:relative;max-width:720px">
+              <h2 id="s3h" style="font-size:1.4rem;margin-bottom:6px">ahh looks like still nothing here.. oh see some flowers are falling down click on them!</h2>
+              <p style="opacity:.95;max-width:720px;margin:auto">Click hearts when they float by, You need to open at least 10 letters to get the full surprise. Or press Continue to move on quickly.</p>
+
+              <div class="controls" style="margin-top:18px;justify-content:center">
+                <button class="btn" data-next="screen-4">Continue</button>
+                <button class="btn ghost" data-next="screen-2">Back</button>
+              </div>
+            </div>
+
+            <!-- floating hearts will be injected by JS -->
+            <div class="floating-hearts" id="floatingHearts" aria-hidden="true"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Screen 4: Final surprise -->
+      <section class="screen" id="screen-4" aria-labelledby="s4h">
+        <div class="screen-inner final-stage" role="main">
+          <div style="display:flex;gap:14px;align-items:center;flex-direction:column">
+            <div class="final-title" id="s4h">Happy Birthday Meri jaan ferihaaa♡♡♡♡♡♡♡</div>
+            <div class="final-note" id="finalMessage">I love you love you sooo muchhhhh, may allah grant all your wishes..i will always be there for youuuu!!!! 💖</div>
+            <div class="controls" style="margin-top:6px">
+              <button class="btn" id="replayBtn">Play Again</button>
+              <button class="btn ghost" id="musicToggle">Toggle Music</button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <!-- Accessible live region for announcing steps -->
+  <div id="live" aria-live="polite" style="position:absolute;left:-9999px;top:auto;width:1px;height:1px;overflow:hidden"></div>
+
+<script>
+  // --- Intro sequence handling ---
+  const introOverlay = document.getElementById('introOverlay');
+  const introCard = document.getElementById('introCard');
+  const introContinue = document.getElementById('introContinue');
+  const appRoot = document.getElementById('appRoot');
+
+  // present first intro card by default
+  function showIntro(){
+    introOverlay.classList.add('show');
+    setTimeout(()=> introCard.classList.add('show'), 40);
+    // focus for keyboard
+    introContinue.focus();
+  }
+
+  // two-step intro: first message then second message
+  let introStep = 1;
+  introContinue.addEventListener('click', ()=>{
+    if(introStep === 1){
+      // fade to second message
+      introCard.classList.remove('show');
+      setTimeout(()=>{
+        document.getElementById('introMsg').textContent = "i've prepared something for you <3";
+        document.getElementById('introSub').textContent = "Click continue to open the envelope and follow the hearts.";
+        introCard.classList.add('show');
+        introStep = 2;
+      }, 420);
+    } else {
+      // hide intro and start
+      introCard.classList.remove('show');
+      introOverlay.classList.remove('show');
+      setTimeout(()=>{
+        introOverlay.style.display = 'none';
+        // ensure focus goes to envelope
+        document.getElementById('envelopeBtn').focus();
+      }, 520);
+    }
+  });
+
+  // keyboard Enter to proceed on intro
+  document.addEventListener('keydown', (e)=>{
+    if(introOverlay.style.display !== 'none' && (e.key === 'Enter' || e.key === ' ')){
+      e.preventDefault(); introContinue.click();
+    }
+  });
+
+  // show intro on page load
+  showIntro();
+
+  // Basic screen navigation (wrapped)
+  const screens = Array.from(document.querySelectorAll('.screen'));
+  function goTo(id){
+    screens.forEach(s=>s.classList.remove('active'));
+    const next = document.getElementById(id);
+    if(next) next.classList.add('active');
+    document.getElementById('live').textContent = 'Moved to step: ' + id.replace('screen-','');
+  }
+
+  // Envelope open interactions
+  const envelopeBtn = document.getElementById('envelopeBtn');
+  const openBtn = document.getElementById('openBtn');
+  const skipBtn = document.getElementById('skipBtn');
+
+  function openEnvelope(){
+    envelopeBtn.style.transition = 'transform 520ms cubic-bezier(.2,.9,.25,1)';
+    envelopeBtn.style.transform = 'translateY(-6px) rotate(-3deg) scale(1.02)';
+    setTimeout(()=>{ envelopeBtn.style.transform='translateY(-28px) rotate(-6deg) scale(1.03)'; }, 260);
+    setTimeout(()=>{ envelopeBtn.style.transform='scale(0.9) translateY(-400px)'; envelopeBtn.style.opacity='0'; }, 760);
+    setTimeout(()=> goTo('screen-2'), 900);
+  }
+
+  envelopeBtn.addEventListener('click', ()=> openEnvelope());
+  openBtn.addEventListener('click', ()=> openEnvelope());
+  skipBtn.addEventListener('click', ()=> goTo('screen-4'));
+
+  envelopeBtn.addEventListener('keydown', (e)=>{ if(e.key==='Enter' || e.key===' ') { e.preventDefault(); openEnvelope(); }});
+
+  document.addEventListener('click', (e)=>{
+    const btn = e.target.closest('[data-next]');
+    if(btn){
+      const id = btn.getAttribute('data-next');
+      if(id) goTo(id);
+    }
+  });
+
+  // --- Floating hearts and letters ---
+  const floating = document.getElementById('floatingHearts');
+  const wishes = [
+    "MERIII PYARIIII Ferihaa you are the onee jisko maine itnaa chaha hai.",
+    "FERIHA😭😭😭 you are the one jo mujhe khush karti haiii.!!",
+    "meri mohhabat🦋🦋 mera sukoon mereko khushi dene waali🦋<3",
+    "i love you so so sooo much ferihaaa🦋",
+    "i will love you till my last breath🦋",
+    "you are the person who makes by day happier🦋",
+    "feriha! meri sabse pyaari khawahish🦋",
+    "aapke bagair arsh aesa hai jaise aasmaan bina chaand!🦋",
+    "i will alaways be there for you my sweetheartt🦋🦋",
+    "Here’s a hug inside a heart <3",
+    "YOU ARE THE RAYS OF THE SUN THAT COMES IN EARLY WINTER MORNING",
+    "MY SWEETHEART🥹."
+  ];
+
+  let heartCount = 0; // total hearts spawned for the stage
+  function createFloatingHeart(x,y,delay=0){
+    const el = document.createElement('div');
+    el.className = 'pixel-heart-large';
+    const svg = encodeURIComponent(`
+      <svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'>
+        <rect width="24" height="24" fill="none"/>
+        <g transform="scale(1) translate(0,0)">
+          <rect x="6" y="2" width="4" height="4" fill="#ff5fa8"/>
+          <rect x="10" y="2" width="4" height="4" fill="#ff9fc8"/>
+          <rect x="4" y="6" width="4" height="4" fill="#ff9fc8"/>
+          <rect x="8" y="6" width="4" height="4" fill="#ff4d94"/>
+          <rect x="12" y="6" width="4" height="4" fill="#ff6aa7"/>
+          <rect x="6" y="10" width="4" height="4" fill="#ff6aa7"/>
+          <rect x="10" y="10" width="4" height="4" fill="#ff4d94"/>
+        </g>
+      </svg>`);
+    el.style.backgroundImage = `url("data:image/svg+xml;utf8,${svg}")`;
+    el.style.backgroundSize = 'contain';
+    // position as percentage so they float across the stage
+    el.style.left = (x||(Math.random()*80+10)) + '%';
+    el.style.top = (y||(-10 + Math.random()*40)) + '%';
+    el.style.opacity = 0;
+    el.style.transform = 'translateY(0) scale(1)';
+    floating.appendChild(el);
+
+    // animate float
+    const duration = 6000 + Math.random()*6000;
+    const horizontal = (Math.random()*120 - 60);
+    setTimeout(()=>{
+      el.style.transition = `transform ${duration}ms cubic-bezier(.2,.9,.2,1), opacity 600ms linear`;
+      el.style.opacity = 1;
+      el.style.transform = `translate(${horizontal}px, ${200 + Math.random()*260}px) rotate(${Math.random()*360}deg) scale(${0.9 + Math.random()*0.4})`;
+    }, delay);
+
+    // make accessible and clickable
+    el.tabIndex = 0;
+    el.setAttribute('role','button');
+    el.setAttribute('aria-label','Open letter');
+    el.addEventListener('click', (ev)=> revealLetter(ev, el));
+    el.addEventListener('keydown', (e)=>{ if(e.key==='Enter' || e.key===' ') revealLetter(e, el); });
+
+    // cleanup after animation
+    setTimeout(()=>{ try{ el.remove(); }catch(e){} }, duration + 1200);
+
+    heartCount++;
+    return el;
+  }
+
+  // ensure at least 10 letters fall when entering screen-3
+  let floatInterval = null;
+  function startFloating(){
+    heartCount = 0;
+    // initial burst of 12 hearts spaced slightly
+    for(let i=0;i<12;i++) createFloatingHeart(Math.random()*80+10, -10, i*160);
+    // then keep spawning periodically
+    floatInterval = setInterval(()=>{ createFloatingHeart(); }, 1200 + Math.random()*1600);
+  }
+  function stopFloating(){ if(floatInterval) clearInterval(floatInterval); floatInterval = null; }
+
+  // reveal letter overlay when heart clicked
+  const heartLetterOverlay = document.getElementById('heartLetterOverlay');
+  const heartLetterCard = document.getElementById('heartLetterCard');
+  const heartLetterContent = document.getElementById('heartLetterContent');
+  const closeLetter = document.getElementById('closeLetter');
+
+  function revealLetter(evt, heartEl){
+    // pick random wish
+    const idx = Math.floor(Math.random()*wishes.length);
+    const text = wishes[idx];
+    heartLetterContent.textContent = text;
+
+    // blur the background app and show overlay card centered
+    appRoot.classList.add('blurred');
+    heartLetterOverlay.style.display = 'flex';
+    heartLetterOverlay.setAttribute('aria-hidden','false');
+
+    // Animate card in
+    heartLetterCard.style.transform = 'translateY(10px) scale(.98)';
+    heartLetterCard.style.opacity = '0';
+    setTimeout(()=>{ heartLetterCard.style.transition = 'all 420ms cubic-bezier(.2,.9,.25,1)'; heartLetterCard.style.transform = 'none'; heartLetterCard.style.opacity = '1'; }, 30);
+
+    // stop pointer events on floating container (so accidental clicks don't create another)
+    floating.style.pointerEvents = 'none';
+    // focus close button for accessibility
+    closeLetter.focus();
+  }
+
+  closeLetter.addEventListener('click', ()=>{
+    heartLetterOverlay.style.display = 'none';
+    heartLetterOverlay.setAttribute('aria-hidden','true');
+    appRoot.classList.remove('blurred');
+    floating.style.pointerEvents = 'auto';
+    // return focus to envelope or continue
+    document.getElementById('envelopeBtn').focus();
+  });
+
+  // spawn pixel background hearts
+  const pixelBg = document.getElementById('pixelBg');
+  function spawnPixelHearts(n=12){
+    for(let i=0;i<n;i++){
+      const e = document.createElement('div'); e.className='pixel-heart';
+      const svg = encodeURIComponent(`
+        <svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'>
+          <g transform="scale(1)">
+            <rect x="4" y="0" width="4" height="4" fill="#ff6aa7"/>
+            <rect x="0" y="4" width="4" height="4" fill="#ff9fc8"/>
+            <rect x="4" y="4" width="4" height="4" fill="#ff4d94"/>
+            <rect x="8" y="4" width="4" height="4" fill="#ff6aa7"/>
+            <rect x="4" y="8" width="4" height="4" fill="#ff9fc8"/>
+          </g>
+        </svg>`);
+      e.style.backgroundImage = `url("data:image/svg+xml;utf8,${svg}")`;
+      e.style.backgroundSize='contain';
+      e.style.left = Math.random()*100 + '%'; e.style.top = Math.random()*100 + '%';
+      e.style.opacity = 0.12 + Math.random()*0.12; pixelBg.appendChild(e);
+      const dx = (Math.random()*60 - 30); const dy = (Math.random()*60 - 30);
+      setTimeout(()=>{ e.style.transition = `transform ${15000 + Math.random()*15000}ms linear, opacity 6000ms ease-in-out`; e.style.transform = `translate(${dx}px, ${dy}px)`; }, 200);
+    }
+  }
+  spawnPixelHearts(14);
+
+  // Replay and music toggle
+  const replayBtn = document.getElementById('replayBtn');
+  replayBtn.addEventListener('click', ()=> {
+    document.getElementById('envelopeBtn').style.opacity='1';
+    document.getElementById('envelopeBtn').style.transform='';
+    goTo('screen-1');
+  });
+
+  // confetti
+  function popConfetti(){
+    const colors = ['💖','🎉','✨','💕','🌸'];
+    for(let i=0;i<28;i++){
+      const p = document.createElement('div'); p.className='confetti-piece'; p.textContent = colors[Math.floor(Math.random()*colors.length)];
+      p.style.left = (20 + Math.random()*60) + '%'; p.style.top = '-4%'; p.style.fontSize = (12 + Math.random()*26) + 'px'; document.body.appendChild(p);
+      const dur = 1600 + Math.random()*1600; setTimeout(()=>{ p.style.transition = `transform ${dur}ms cubic-bezier(.2,.9,.2,1), opacity 400ms`; p.style.transform = `translate(${Math.random()*200-100}px, ${300 + Math.random()*400}px) rotate(${Math.random()*720}deg)`; p.style.opacity = 1; }, 30);
+      setTimeout(()=> p.remove(), dur + 600);
+    }
+  }
+
+  document.addEventListener('click', (e)=>{ const target = e.target; if(target.dataset && target.dataset.next === 'screen-4'){ setTimeout(()=> popConfetti(), 520); } });
+  document.getElementById('skipBtn').addEventListener('click', ()=> setTimeout(()=> popConfetti(), 520));
+
+  // minimal music (WebAudio)
+  let musicOn = false; let audioCtx=null; let musicLoop=null;
+  document.getElementById('musicToggle').addEventListener('click', ()=>{
+    if(!musicOn){ startMusic(); musicOn=true; document.getElementById('musicToggle').textContent='Stop Music'; } else { stopMusic(); musicOn=false; document.getElementById('musicToggle').textContent='Toggle Music'; }
+  });
+  function startMusic(){ try{ audioCtx = new (window.AudioContext || window.webkitAudioContext)(); const master = audioCtx.createGain(); master.gain.value = 0.05; master.connect(audioCtx.destination); const notes=[440,660,880]; notes.forEach((n,i)=>{ const o=audioCtx.createOscillator(); o.type='sine'; o.frequency.value=n; const g=audioCtx.createGain(); g.gain.value=0; o.connect(g); g.connect(master); o.start(); setTimeout(()=>{ g.gain.linearRampToValueAtTime(0.04, audioCtx.currentTime + 0.8 + i*0.2); },10); setTimeout(()=>{ g.gain.linearRampToValueAtTime(0.0, audioCtx.currentTime + 6 + i*0.2); },6000); }); musicLoop = setInterval(()=> startMusic(), 6500); }catch(e){ console.warn('Music not supported', e); } }
+  function stopMusic(){ if(musicLoop) clearInterval(musicLoop); if(audioCtx) audioCtx.close(); musicLoop=null; audioCtx=null; }
+
+  // Accessibility: Enter for .btn
+  document.querySelectorAll('.btn').forEach(b=>{ b.addEventListener('keydown', (e)=>{ if(e.key === 'Enter') b.click(); }); });
+
+  // Enhanced goTo wrapper to manage floating hearts start/stop and focus
+  window.goTo = function(id){ screens.forEach(s=>s.classList.remove('active')); const next = document.getElementById(id); if(next) next.classList.add('active'); document.getElementById('live').textContent = 'Moved to step: ' + id.replace('screen-',''); setTimeout(()=>{ const focusable = next.querySelector('button, [tabindex], a'); if(focusable) focusable.focus(); }, 120); if(id === 'screen-3'){ startFloating(); } else { stopFloating(); } if(id === 'screen-4'){ setTimeout(()=> popConfetti(), 420); } }
+
+  // ensure initial focus
+  document.getElementById('envelopeBtn').focus();
+
+  // initial floating hearts quick burst
+  setTimeout(()=>{ for(let i=0;i<6;i++) setTimeout(()=>createFloatingHeart(), i*240); }, 800);
+
+  // cleanup on unload
+  window.addEventListener('beforeunload', ()=> stopFloating());
+</script>
+</body>
+</html>
